@@ -6,6 +6,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "prepublishOnly": "scripts/prod_build.sh",
     "build": "npx --package=gren-lang@0.6.6 gren make Main --output=app",
+    "build:opt": "npx --package=gren-lang@0.6.6 gren make Main --output=app --optimize",
     "build:sourcemaps": "npx --package=gren-lang@0.6.6 gren make Main --output=app --sourcemaps",
     "prettier": "prettier -w index.js",
     "prettier:check": "prettier -c index.js"
