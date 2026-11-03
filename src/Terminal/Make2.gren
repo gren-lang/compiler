@@ -24,6 +24,7 @@ import String.Parser.Advanced as Parser
 import Compiler.Ast.Source as ParsedAst
 import Compiler.ModuleName as ModuleName
 import Compiler.Parse.Context exposing (Context)
+import Compiler.Canonicalize.Module as Can
 
 
 type alias Config =
@@ -38,6 +39,7 @@ type Error
     = NoSources
     | ParseFailure { path : Path, error : String }
     | ParseDependencyFailure { package : PackageName, error : String }
+    | CanonicalError Can.Error
 
 
 type alias ParsedResolution =
@@ -88,6 +90,30 @@ run { stdout, fsPermission, pathToString, project } =
                         (Task.succeed parsedRoots)
                         project.dependencies
                 )
+            |> Task.map
+                (\sourceFiles ->
+                    Array.foldl
+                        (\sf acc ->
+                            Dict.set
+                                (ModuleName.toString (ParsedAst.moduleName sf.ast).value)
+                                sf
+                                acc
+                        )
+                        Dict.empty
+                        sourceFiles
+                )
+            |> Task.andThen
+                (\sourceFiles ->
+                    -- TODO: use PackageName.app
+                    -- TODO: rename to Canonicalize.run
+                    -- TODO: make sure Parser is named accordingly
+                    when Can.canonicalize PackageName.example sourceFiles Can.emptyContext is
+                        Ok res ->
+                            Task.succeed res.modules
+
+                        Err err ->
+                            Task.fail (CanonicalError err)
+                )
             |> Task.map (\_ -> "Success!")
 
 
@@ -104,8 +130,11 @@ parseApplicationSource stdout pathToString projectPath { path, data = source } p
                 reportProgress stdout (pathToString relPath) (parseFile PackageName.example source)
                     |> Task.map
                         (\mod ->
+                            -- TODO: use builder
                             Array.pushLast
-                                (ModuleName.toString <| .value <| ParsedAst.moduleName mod)
+                                { package = PackageName.example
+                                , ast = mod
+                                }
                                 previousFiles
                         )
                     |> Task.mapError
@@ -152,8 +181,11 @@ parseDependencySource stdout packageName source previous =
                 parseFile packageName source
                     |> Task.map
                         (\mod ->
+                            -- TODO: Use Builder
                             Array.pushLast
-                                (ModuleName.toString <| .value <| ParsedAst.moduleName mod)
+                                { package = packageName
+                                , ast = mod
+                                }
                                 previousFiles
                         )
                     |> Task.mapError
@@ -220,4 +252,12 @@ prettifyError error =
                 ("FAILED TO COMPILE " ++ PackageName.toString package)
                 Nothing
                 ( PP.verticalBlock (Array.map PP.text (String.split "\n" message))
+                )
+
+        CanonicalError _ ->
+            -- TODO
+            Report.create
+                "TODO"
+                Nothing
+                ( PP.words "TODO"
                 )
