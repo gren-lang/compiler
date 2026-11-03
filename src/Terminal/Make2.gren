@@ -23,6 +23,7 @@ import Compiler.Parse.Context as Context
 import String.Parser.Advanced as Parser
 import Compiler.Ast.Source as ParsedAst
 import Compiler.ModuleName as ModuleName
+import Compiler.Parse.Context exposing (Context)
 
 
 type alias Config =
@@ -99,7 +100,8 @@ parseApplicationSource stdout pathToString projectPath { path, data = source } p
                         pathRelativeFrom projectPath path
                 in
                 -- TODO: diagnostics should be written to stderr
-                reportProgress stdout (pathToString relPath) (parseFn source)
+                -- TODO: use PackageName.application
+                reportProgress stdout (pathToString relPath) (parseFile PackageName.example source)
                     |> Task.map
                         (\mod ->
                             Array.pushLast
@@ -131,9 +133,10 @@ reportProgress stdout description task =
                     |> Task.andThen (\_ -> Task.fail errs)
             )
 
-parseFn source =
-    -- TODO: use correct package name
-    when Parser.run (PM.parser PackageName.example) Context.empty source is
+
+parseFile : PackageName -> String -> Task (Array (Parser.DeadEnd Context PM.Error)) ParsedAst.Module
+parseFile package source =
+    when Parser.run (PM.parser package) Context.empty source is
         Ok mod -> 
             Task.succeed mod
 
@@ -146,7 +149,7 @@ parseDependencySource stdout packageName source previous =
         |> Task.andThen
             (\previousFiles ->
                 -- TODO: diagnostics should be written to stderr
-                parseFn source
+                parseFile packageName source
                     |> Task.map
                         (\mod ->
                             Array.pushLast
