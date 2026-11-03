@@ -232,6 +232,7 @@ findCommonPrefix count left right =
 
 prettifyError : Error -> Report
 prettifyError error =
+    -- TODO: Show location in source
     when error is
         NoSources ->
             Report.create
@@ -249,15 +250,16 @@ prettifyError error =
 
         ParseDependencyFailure { package, error = message } ->
             Report.create
-                ("FAILED TO COMPILE " ++ PackageName.toString package)
+                ("FAILED TO PARSE " ++ PackageName.toString package)
+                -- TODO: report module name for local dependency, generic error for published
                 Nothing
                 ( PP.verticalBlock (Array.map PP.text (String.split "\n" message))
                 )
 
-        CanonicalError _ ->
-            -- TODO
+        CanonicalError err ->
             Report.create
-                "TODO"
+                "CANONICALIZATION FAILED"
+                -- TODO: module name
                 Nothing
-                ( PP.words "TODO"
+                ( PP.words <| Can.errorToString err
                 )
