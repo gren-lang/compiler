@@ -36,7 +36,6 @@ report title context err =
         NoVersions ->
           Report.create
             title
-            Nothing
             ( PP.verticalBlock
                 [ PP.words (context ++ ", but I couldn't find any semver compatible tags in this repo.")
                 , PP.empty
@@ -52,7 +51,6 @@ report title context err =
         NoSuchRepo ->
           Report.create
             title
-            Nothing
             ( PP.verticalBlock
                 [ PP.words (context ++ ", but I couldn't find the repo on github.")
                 , PP.empty
@@ -67,7 +65,6 @@ report title context err =
         NoSuchRepoOrVersion vsn ->
           Report.create
             title
-            Nothing
             ( PP.verticalBlock
                 [ PP.words <| context ++ ", but I couldn't find the correct version of this package on github."
                 , PP.empty
@@ -81,7 +78,6 @@ report title context err =
         FailedCommand { args, message } ->
           Report.create
             title
-            Nothing
             ( PP.verticalBlock
                 [ PP.words (context ++ ", so I tried to execute:")
                 , PP.empty

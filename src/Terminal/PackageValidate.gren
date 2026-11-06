@@ -271,13 +271,12 @@ prettifyError error =
         IsApplication ->
             Report.create
                 "NOT A PACKAGE"
-                Nothing
                 (PP.words "I cannot validate applications, only packages!")
 
         NoExposedModules ->
-            Report.create
+            Report.createForPath
                 "NO EXPOSED MODULES"
-                (Just (Path.fromPosixString "gren.json"))
+                (Path.fromPosixString "gren.json")
                 (PP.verticalBlock
                     [ PP.block
                         [ PP.text "The "
@@ -294,9 +293,9 @@ prettifyError error =
                 )
 
         BadSummary ->
-            Report.create
+            Report.createForPath
                 "BAD SUMMARY"
-                (Just (Path.fromPosixString "gren.json"))
+                (Path.fromPosixString "gren.json")
                 (PP.verticalBlock
                     [ PP.block
                         [ PP.words "Every package should have a"
@@ -314,9 +313,9 @@ prettifyError error =
 
 
         HasLocalDependencies ->
-            Report.create
+            Report.createForPath
                 "FOUND LOCAL DEPENDENCIES"
-                (Just (Path.fromPosixString "gren.json"))
+                (Path.fromPosixString "gren.json")
                 ( PP.verticalBlock
                     [ PP.words
                         """
@@ -339,9 +338,9 @@ prettifyError error =
                 gitError
 
         FailedToReadReadme _ ->
-            Report.create
+            Report.createForPath
                 "NO README"
-                (Just (Path.fromPosixString "README.md"))
+                (Path.fromPosixString "README.md")
                 (PP.words
                     """
                     Every package should have a helpful README.md file, but I do not
@@ -350,9 +349,9 @@ prettifyError error =
                 )
 
         ShortReadme ->
-            Report.create
+            Report.createForPath
                 "SHORT README"
-                (Just (Path.fromPosixString "README.md"))
+                (Path.fromPosixString "README.md")
                 (PP.words
                     """
                     This README.md is too short. Having more details will help
@@ -361,9 +360,9 @@ prettifyError error =
                 )
 
         FailedToReadLicense _ ->
-            Report.create
+            Report.createForPath
                 "NO LICENSE FILE"
-                (Just (Path.fromPosixString "LICENSE"))
+                (Path.fromPosixString "LICENSE")
                 ( PP.verticalBlock
                     [ PP.words
                         """
@@ -384,9 +383,9 @@ prettifyError error =
                 )
 
         NoPublishedVersionAndNot1 ->
-            Report.create
+            Report.createForPath
                 "BAD VERSION"
-                (Just (Path.fromPosixString "gren.json"))
+                (Path.fromPosixString "gren.json")
                 ( PP.words
                     """
                     I cannot find a previous published version of this package, but the
@@ -397,7 +396,6 @@ prettifyError error =
         NoLocalTag ->
             Report.create
                 "NO TAG"
-                Nothing
                 ( PP.verticalBlock
                     [ PP.words
                         """
@@ -415,7 +413,6 @@ prettifyError error =
         HasLocalChanges ->
             Report.create
                 "LOCAL CHANGES"
-                Nothing
                 ( PP.words
                     """
                     The code in the tagged commit does not match the code in your working
@@ -430,7 +427,6 @@ prettifyError error =
         PreviousPackageCorrupted ->
             Report.create
                 "CANNOT INSTALL PREVIOUS VERSION OF THIS PACKAGE"
-                Nothing
                 ( PP.verticalBlock
                     [ PP.words
                         """

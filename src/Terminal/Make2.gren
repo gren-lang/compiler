@@ -22,7 +22,7 @@ import Compiler.Parse.Module as PM
 import Compiler.Parse.Context as Context
 import String.Parser.Advanced as Parser
 import Compiler.Ast.Source as ParsedAst
-import Compiler.ModuleName as ModuleName
+import Compiler.ModuleName as ModuleName exposing (ModuleName)
 import Compiler.Parse.Context exposing (Context)
 import Compiler.Canonicalize.Module as Can
 
@@ -38,7 +38,7 @@ type alias Config =
 type Error
     = NoSources
     | ParseFailure { path : Path, error : String }
-    | ParseDependencyFailure { package : PackageName, error : String }
+    | ParseDependencyFailure { package : PackageName, path : Path, error : String }
     | CanonicalError Can.Error
 
 
@@ -80,7 +80,7 @@ run { stdout, fsPermission, pathToString, project } =
                                                     acc_
 
                                                 else
-                                                    parseDependencySource stdout outline.name src acc_
+                                                    parseDependencySource stdout outline.name path src acc_
                                             )
                                             (Task.succeed parsedFiles)
                                             sources
@@ -104,10 +104,7 @@ run { stdout, fsPermission, pathToString, project } =
                 )
             |> Task.andThen
                 (\sourceFiles ->
-                    -- TODO: use PackageName.app
-                    -- TODO: rename to Canonicalize.run
-                    -- TODO: make sure Parser is named accordingly
-                    when Can.canonicalize PackageName.example sourceFiles Can.emptyContext is
+                    when Can.run PackageName.example sourceFiles Can.emptyContext is
                         Ok res ->
                             Task.succeed res.modules
 
@@ -126,7 +123,6 @@ parseApplicationSource stdout pathToString projectPath { path, data = source } p
                         pathRelativeFrom projectPath path
                 in
                 -- TODO: diagnostics should be written to stderr
-                -- TODO: use PackageName.application
                 reportProgress stdout (pathToString relPath) (parseFile PackageName.example source)
                     |> Task.map
                         (\mod ->
@@ -173,7 +169,7 @@ parseFile package source =
             Task.fail errs
 
 
-parseDependencySource stdout packageName source previous =
+parseDependencySource stdout packageName path source previous =
     previous
         |> Task.andThen
             (\previousFiles ->
@@ -192,6 +188,7 @@ parseDependencySource stdout packageName source previous =
                         (\errs ->
                             ParseDependencyFailure
                                 { package = packageName
+                                , path = path
                                 , error = PM.errorsToString source errs 
                                 }
                         )
@@ -232,34 +229,31 @@ findCommonPrefix count left right =
 
 prettifyError : Error -> Report
 prettifyError error =
-    -- TODO: Show location in source
     when error is
         NoSources ->
             Report.create
                 "NO SOURCE FILES"
-                Nothing
                 ( PP.words "I can't seem to find any files in this project."
                 )
 
         ParseFailure { path, error = message } ->
-            Report.create
+            Report.createForPath
                 "FAILED TO PARSE"
-                (Just path)
+                path
                 ( PP.verticalBlock (Array.map PP.text (String.split "\n" message))
                 )
 
-        ParseDependencyFailure { package, error = message } ->
-            Report.create
-                ("FAILED TO PARSE " ++ PackageName.toString package)
+        ParseDependencyFailure { package, path, error = message } ->
+            Report.createForPath
+                "FAILED TO PARSE"
                 -- TODO: report module name for local dependency, generic error for published
-                Nothing
+                path
                 ( PP.verticalBlock (Array.map PP.text (String.split "\n" message))
                 )
 
-        CanonicalError err ->
-            Report.create
+        CanonicalError canErr ->
+            Report.createForModule
                 "CANONICALIZATION FAILED"
-                -- TODO: module name
-                Nothing
-                ( PP.words <| Can.errorToString err
+                canErr.moduleName
+                ( PP.words <| Can.errorToString canErr.error
                 )

@@ -223,7 +223,6 @@ prettifyError error =
         PackageNotInstalled ->
             Report.create
                 "PACKAGE NOT INSTALLED"
-                Nothing
                 (PP.verticalBlock
                     [ PP.words "The package you requested to uninstall doesn't seem to be installed in the first place."
                     , PP.empty
@@ -232,9 +231,9 @@ prettifyError error =
                 )
         
         PackageInstallError (Terminal.PackageInstall.PackageInstallMissingIndirectDependency { package }) ->
-            Report.create
+            Report.createForPath
                 "FAILED TO UNINSTALL PACKAGE"
-                (Just <| Path.fromPosixString "gren.json")
+                (Path.fromPosixString "gren.json")
                 (PP.verticalBlock
                     [ PP.words ("I could not uninstall " ++ PackageName.toString package ++ " as some other package relies on it.")
                     , PP.empty
@@ -243,15 +242,14 @@ prettifyError error =
                 )
 
         PackageInstallError _ ->
-            Report.create
+            Report.createForPath
                 "FAILED TO UNINSTALL PACKAGE"
-                (Just <| Path.fromPosixString "gren.json")
+                (Path.fromPosixString "gren.json")
                 (PP.words "I cannot seem to resolve your dependencies once I remove the requested package, for some reason.")
         
         PromptError streamErr ->
             Report.create
                 "FAILED TO COMMUNICATE WITH USER"
-                Nothing
                 (PP.verticalBlock
                     [ PP.words "I wanted to ask you a question, but something seems to be wrong with the stdin stream."
                     , PP.empty
@@ -270,7 +268,6 @@ prettifyError error =
         OutlineWriteError fsErr ->
             Report.create
                 "FAILED TO UPDATE OUTLINE"
-                Nothing
                 (PP.verticalBlock
                     [ PP.words "An error occured while I updating the gren.json file."
                     , PP.empty

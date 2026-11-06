@@ -106,9 +106,9 @@ prettifyError : Error -> Report
 prettifyError error =
     when error is
         FileSystemError data ->
-            Report.create
+            Report.createForPath
                 "CANNOT ACCESS REPL PROJECT"
-                (Just data.replOutlinePath)
+                data.replOutlinePath
                 (PP.verticalBlock
                     [ PP.words "I tried to use a default project to run the repl in, but got this error:"
                     , PP.empty
@@ -118,9 +118,9 @@ prettifyError error =
                 )
 
         InvalidOutline replOutlinePath ->
-            Report.create
+            Report.createForPath
                 "CANNOT READ REPL OUTLINE"
-                (Just replOutlinePath)
+                replOutlinePath
                 (PP.verticalBlock
                     [ PP.words "I tried to use a default project to run the repl in, but something is not right about the gren.json file there."
                     , PP.empty
@@ -129,9 +129,9 @@ prettifyError error =
                 )
 
         InitFailure path ->
-            Report.create
+            Report.createForPath
                 "CANNOT INITIALIZE REPL PROJECT"
-                (Just path)
+                path
                 (PP.verticalBlock
                     [ PP.words "I tried to create a default project to run the repl in, but something went wrong during initialization."
                     , PP.empty

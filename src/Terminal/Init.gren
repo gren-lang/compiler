@@ -255,7 +255,6 @@ prettifyError err =
         AlreadyInitialized ->
             Report.create
                 "EXISTING PROJECT"
-                Nothing
                 (PP.verticalBlock
                     [ PP.words "You already have a gren.json file, so there's nothing for me to initialize!"
                     , PP.empty
@@ -269,9 +268,9 @@ prettifyError err =
                 )
 
         FileSystemFailure fsErr ->
-            Report.create
+            Report.createForPath
                 "FILESYSTEM ERROR"
-                (Just <| FileSystem.errorPath fsErr)
+                (FileSystem.errorPath fsErr)
                 (PP.verticalBlock
                     [ PP.words "An unexpected error occured when accessing the filesystem."
                     , PP.empty
@@ -288,7 +287,6 @@ prettifyError err =
         PromptError streamError ->
             Report.create
                 "STREAM ERROR"
-                Nothing
                 (PP.verticalBlock
                     [ PP.words "An unexpected error occured with either the standard output or standard input streams."
                     , PP.empty
@@ -311,7 +309,6 @@ prettifyError err =
         NoVersionFound packageName ->
             Report.create
                 "FAILED TO LOAD DEPENDENCIES"
-                Nothing
                 (PP.verticalBlock
                     [ PP.words "I tried to find the latest compatible versions of the"
                     , PP.text " "

@@ -182,7 +182,6 @@ prettifyError error =
         CannotBumpApplications ->
             Report.create
                 "CANNOT BUMP APPLICATIONS"
-                Nothing
                 ( PP.words
                     """
                     This project is defined as an application, so there is no version number to bump.
@@ -192,7 +191,6 @@ prettifyError error =
         CurrentVersionUnpublished ->
             Report.create
                 "CURRENT VERSION IS NOT PUBLISHED"
-                Nothing
                 ( PP.words
                     """
                     The version you're trying to bump from doesn't seem to exist in the remote repository.
@@ -202,7 +200,6 @@ prettifyError error =
         PreviousPackageCorruption ->
             Report.create
                 "CANNOT BUILD PREVIOUS VERSION"
-                Nothing
                 ( PP.verticalBlock
                     [ PP.words
                         """

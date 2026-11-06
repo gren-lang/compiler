@@ -973,9 +973,9 @@ verifyMakeFlags fsPermission entryPoints maybeOutput resolution =
 
                                             else
                                                 Task.fail <|
-                                                    Report.create
+                                                    Report.createForPath
                                                         "CANNOT ACCESS OUTPUT PATH"
-                                                        (Just path)
+                                                        path
                                                         (PP.verticalBlock
                                                             [ PP.words
                                                                 ( "You have told me to compile this project to "
@@ -993,9 +993,9 @@ verifyMakeFlags fsPermission entryPoints maybeOutput resolution =
 
                                                 Just metadata ->
                                                     if metadata.entityType == FileSystem.Directory then
-                                                        Report.create
+                                                        Report.createForPath
                                                             "OUTPUT PATH IS A DIRECTORY"
-                                                            (Just path)
+                                                            path
                                                             (PP.verticalBlock
                                                                 [ PP.words
                                                                     ( "You have told me to compile this project to "
@@ -1022,7 +1022,6 @@ verifyMakeFlags fsPermission entryPoints maybeOutput resolution =
                         Task.fail <|
                             Report.create
                                 "MODULE DOES NOT EXIST"
-                                Nothing
                                 (PP.verticalBlock
                                     [ PP.words
                                         ( "You have told me to compile "

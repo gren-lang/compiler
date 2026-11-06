@@ -612,7 +612,6 @@ prettifyError error =
         PackageInstallFailedToFindProjectSourceFiles outlineSourcesErr ->
             Report.create
                 "FAILED TO FIND PROJECT SOURCES"
-                Nothing
                 (PP.verticalBlock
                     [ PP.words "An error occured while I was searching for this project's source code."
                     , PP.empty
@@ -626,7 +625,6 @@ prettifyError error =
         PackageInstallFailedToFindSourceFiles { package, error = outlineSourcesErr } ->
             Report.create
                 ("FAILED TO FIND SOURCES FOR PACKAGE " ++ PackageName.toString package)
-                Nothing
                 (PP.verticalBlock
                     [ PP.words "An error occured while I was searching for the package's source code."
                     , PP.empty
@@ -640,7 +638,6 @@ prettifyError error =
         PackageInstallInvalidOutline { package, message } ->
             Report.create
                 ("INVALID gren.json IN " ++ PackageName.toString package)
-                Nothing
                 (PP.verticalBlock
                     [ PP.words "An error occured while I was reading the gren.json file for this package."
                     , PP.empty
@@ -652,9 +649,9 @@ prettifyError error =
                 )
 
         PackageInstallFailedToLoadBundleFromDisk { package, path, error = fsErr } ->
-            Report.create
+            Report.createForPath
                 "FAILED TO LOAD PACKAGE BUNDLE"
-                (Just path)
+                path
                 (PP.verticalBlock
                     [ PP.block
                         [ PP.words "An error occured while I was loading the bundle for "
@@ -673,9 +670,9 @@ prettifyError error =
                 )
 
         PackageInstallFailedToLoadBundleFromStream { package, path, error = streamErr } ->
-            Report.create
+            Report.createForPath
                 "FAILED TO LOAD PACKAGE BUNDLE"
-                (Just path)
+                path
                 (PP.verticalBlock
                     [ PP.block
                         [ PP.words "An error occured while I was loading the bundle for "
@@ -694,9 +691,9 @@ prettifyError error =
                 )
 
         PackageInstallInvalidBundle { package, path, message } ->
-            Report.create
+            Report.createForPath
                 "FAILED TO LOAD PACKAGE BUNDLE"
-                (Just path)
+                path
                 (PP.verticalBlock
                     [ PP.block
                         [ PP.words "An error occured while I was loading the bundle for"
@@ -717,7 +714,6 @@ prettifyError error =
         PackageInstallConflict { package, version1, version2 } ->
             Report.create
                 "CANNOT FIND COMPATIBLE VERSION"
-                Nothing
                 (PP.verticalBlock
                     [ PP.block
                         [ PP.words "I cannot find a version of"
@@ -745,7 +741,6 @@ prettifyError error =
         PackageInstallFileSystemError { package, error = fsErr } ->
             Report.create
                 "FAILED TO LOAD PACKAGE"
-                Nothing
                 (PP.verticalBlock
                     [ PP.block
                         [ PP.words "An error occured while installing"
@@ -762,9 +757,9 @@ prettifyError error =
                 )
 
         PackageInstallCreateBundleError { package, path, error = streamErr } ->
-            Report.create
+            Report.createForPath
                 "FAILED TO CREATE PACKAGE BUNDLE"
-                (Just path)
+                path
                 (PP.verticalBlock
                     [ PP.block
                         [ PP.words "An error occured while I was creating the bundle for"
@@ -781,9 +776,9 @@ prettifyError error =
                 )
 
         PackageInstallMissingIndirectDependency { package, version } ->
-            Report.create
+            Report.createForPath
                 "MISSING INDIRECT DEPENDENCIES"
-                (Just (Path.fromPosixString "gren.json"))
+                (Path.fromPosixString "gren.json")
                 (PP.verticalBlock
                     [ PP.words "I expected to find the following package as an indirect dependency in your gren.json file:"
                     , PP.empty
@@ -798,7 +793,6 @@ prettifyError error =
         PackageInstallBadLocalDependency { package, dependency } ->
             Report.create
                 "INDIRECT LOCAL DEPENDENCY"
-                Nothing
                 (PP.verticalBlock
                     [ PP.block
                         [ PP.text (PackageName.toString package ++ " ")
@@ -820,7 +814,6 @@ prettifyError error =
         PackageInstallRootIncompatibleCompiler rootCompiler ->
             Report.create
                 "INCOMPATIBLE COMPILER"
-                Nothing
                 (PP.verticalBlock
                     [ PP.words
                         ( "The gren.json file says this project is compatible with a Gren compiler in the "
@@ -839,7 +832,6 @@ prettifyError error =
         PackageInstallIncompatibleCompiler { package, rootCompiler, packageCompiler } ->
             Report.create
                 "INCOMPATIBLE PACKAGE"
-                Nothing
                 (PP.verticalBlock
                     [ PP.words
                         ( PackageName.toString package
@@ -859,7 +851,6 @@ prettifyError error =
         PackageInstallIncompatiblePlatform { package, rootPlatform, packagePlatform } ->
             Report.create
                 "INCOMPATIBLE PACKAGE"
-                Nothing
                 (PP.verticalBlock
                     [ PP.words
                         ( PackageName.toString package
@@ -1170,7 +1161,6 @@ prettifyAddPackageError error =
         AddPackagePromptError streamErr ->
             Report.create
                 "FAILED TO COMMUNICATE WITH USER"
-                Nothing
                 (PP.verticalBlock
                     [ PP.words "I wanted to ask you a question, but something seems to be wrong with the stdin stream."
                     , PP.empty
@@ -1189,7 +1179,6 @@ prettifyAddPackageError error =
         AddPackageWriteOutlineError fsErr ->
             Report.create
                 "FAILED TO UPDATE OUTLINE"
-                Nothing
                 (PP.verticalBlock
                     [ PP.words "An error occured while I was updating the gren.json file."
                     , PP.empty
@@ -1313,9 +1302,9 @@ prettifyProjectOutlineError : ReadProjectOutlineError -> Report
 prettifyProjectOutlineError error =
     when error is
         ReadProjectOutlineNoProject _ ->
-            Report.create
+            Report.createForPath
                 "COULDN'T FIND PROJECT"
-                (Just (Path.fromPosixString "gren.json"))
+                (Path.fromPosixString "gren.json")
                 (PP.verticalBlock
                     [ PP.words "I couldn't find a Gren project."
                     , PP.empty
@@ -1328,9 +1317,9 @@ prettifyProjectOutlineError error =
                 )
 
         ReadProjectOutlineInvalidGrenJsonString ->
-            Report.create
+            Report.createForPath
                 "FAILED TO READ OUTLINE"
-                (Just (Path.fromPosixString "gren.json"))
+                (Path.fromPosixString "gren.json")
                 (PP.verticalBlock
                     [ PP.words "Something seems to be wrong with the gren.json file."
                     , PP.empty
@@ -1339,9 +1328,9 @@ prettifyProjectOutlineError error =
                 )
 
         ReadProjectOutlineInvalidGrenJson jsonErr ->
-            Report.create
+            Report.createForPath
                 "FAILED TO READ OUTLINE"
-                (Just (Path.fromPosixString "gren.json"))
+                (Path.fromPosixString "gren.json")
                 (PP.verticalBlock
                     [ PP.words "Something seems to be wrong with the gren.json file."
                     , PP.empty

@@ -168,7 +168,6 @@ prettifyLocalError error =
         LocalCannotDiffApplication ->
             Report.create
                 "CANNOT DIFF APPLICATIONS"
-                Nothing
                 ( PP.words "This project is an application, but I can only diff packages!" )
     
         LocalFetchVersionsFailed gitError ->
@@ -246,7 +245,6 @@ prettifyHiddenProjectError error =
         HiddenProjectReadOutlineError fsErr ->
             Report.create
                 "FAILED TO READ OUTLINE"
-                Nothing
                 (PP.verticalBlock
                     [ PP.words "An error occured when I attempted to read the gren.json of the requested package."
                     , PP.empty
@@ -260,7 +258,6 @@ prettifyHiddenProjectError error =
         HiddenProjectOutlineDecodeError jsonError ->
             Report.create
                 "FAILED TO READ OUTLINE"
-                Nothing
                 (PP.verticalBlock
                     [ PP.words "An error occured when I attempted to read the gren.json of the requested package."
                     , PP.empty

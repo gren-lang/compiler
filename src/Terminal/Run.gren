@@ -282,7 +282,6 @@ prettifyError error =
         NotAnApplication ->
             Report.create
                 "NOT AN APPLICATION"
-                Nothing
                 ( PP.words 
                     "The module you are trying to run is not an application."
                 )
