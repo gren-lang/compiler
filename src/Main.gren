@@ -16,6 +16,7 @@ import Terminal.Run
 import Terminal.Help
 import Terminal.Repl
 import Terminal.Make2
+import Terminal.Ast
 import Terminal
 import Compiler.Backend
 import Compiler.PackageName as PackageName exposing (PackageName)
@@ -571,6 +572,24 @@ parseUserArgs model compilerPath =
                                     |> Task.map (Task.execute << Stream.Log.line model.stdout)
                             )
                         |> Task.onError (endWithErrorReport reportType)
+                        |> Task.perform RunCmd
+
+                CliParser.Ast flags ->
+                    resolveProject model
+                        |> Task.andThen
+                            (\resolved ->
+                                Terminal.Ast.run
+                                    { stdout = model.stdout
+                                    , fsPermission = model.fsPermission
+                                    , pathToString = model.pathToString
+                                    , project = resolved
+                                    , compact = flags.compact
+                                    , targetModule = flags.moduleName
+                                    }
+                                    |> Task.mapError Terminal.Ast.prettifyError
+                                    |> Task.map (Task.execute << Stream.Log.line model.stdout)
+                            )
+                        |> Task.onError (endWithErrorReport (Report.Terminal printOpts))
                         |> Task.perform RunCmd
 
                 CliParser.Run opts ->

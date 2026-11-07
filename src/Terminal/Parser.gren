@@ -1,7 +1,12 @@
 module Terminal.Parser exposing
     ( Command (..)
+    , InitFlags
+    , ReplFlags
     , MakeFlags
+    , DocsFlags
     , DiffArgs (..)
+    , RunOptions
+    , AstOptions
     , parser
     )
 
@@ -32,6 +37,7 @@ type Command
     | PackageDiff DiffArgs
     | Paths Paths.Options
     | Run RunOptions
+    | Ast AstOptions
 
 
 type alias InitFlags =
@@ -63,6 +69,12 @@ type alias DocsFlags =
 type alias RunOptions =
     { moduleName : ModuleName
     , package : Maybe PackageName
+    }
+
+
+type alias AstOptions =
+    { moduleName : ModuleName
+    , compact : Bool
     }
 
 
@@ -292,6 +304,37 @@ parser =
                             , output = flags.output
                             , report = flags.report
                             , entryPoints = args
+                            }
+                }
+            |> Cli.Parser.withCommand
+                { word = "ast"
+                , arguments =
+                    Cli.Parser.oneArg moduleNameParser
+                , flags =
+                    Cli.Parser.initFlags identity
+                        |> Cli.Parser.toggle "compact" "Remove whitespace from output."
+                , commonDescription =
+                    Nothing
+                , summary =
+                    "The `ast` command returns the JSON representation of a module's abstract syntax tree (ast):"
+                , example = 
+                    PP.verticalBlock
+                        [ PP.words "For example:"
+                        , PP.empty
+                        , PP.words "gren ast Main"
+                            |> PP.indent
+                            |> PP.color PP.Green
+                        , PP.empty
+                        , PP.words
+                            """
+                            This parses a Gren file named src/Main.gren and outputs the AST in JSON format.
+                            """
+                        ]
+                , builder =
+                    \target compact ->
+                        Ast
+                            { compact = compact
+                            , moduleName = target
                             }
                 }
             |> Cli.Parser.withCommand

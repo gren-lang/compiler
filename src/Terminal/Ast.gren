@@ -1,0 +1,113 @@
+module Terminal.Ast exposing
+    ( Config
+    , Error(..)
+    , run
+    , prettifyError
+    )
+
+
+import Stream
+import Stream.Log
+import Dict exposing (Dict)
+import Task exposing (Task)
+import Bytes exposing (Bytes)
+import FileSystem
+import FileSystem.Path as Path exposing (Path)
+import Compiler.Outline as Outline exposing (Outline)
+import Cli.Report as Report exposing (Report)
+import Terminal.PackageInstall as PackageInstall exposing (PackageResolution)
+import Cli.PrettyPrinter as PP
+import Compiler.PackageName as PackageName exposing (PackageName)
+import Compiler.Parse.Module as PM
+import Compiler.Parse.Context as Context
+import String.Parser.Advanced as Parser
+import Compiler.Ast.Source as ParsedAst
+import Compiler.ModuleName as ModuleName exposing (ModuleName)
+import Compiler.Parse.Context exposing (Context)
+import Compiler.Canonicalize.Module as Can
+
+
+type alias Config =
+    { stdout : Stream.Writable Bytes
+    , fsPermission : FileSystem.Permission
+    , pathToString : Path -> String
+    , project : PackageResolution
+    , compact : Bool
+    , targetModule : ModuleName
+    }
+
+
+type Error
+    = NotFound ModuleName
+    | ParseFailure { path : Path, error : String }
+
+
+run : Config -> Task Error String
+run { stdout, fsPermission, pathToString, project, targetModule } =
+    let
+        targetModuleStr =
+            ModuleName.toString targetModule
+    in
+    when Dict.get targetModuleStr project.rootSources is
+        Just mod ->
+            parseFile PackageName.example mod.path mod.data
+
+        Nothing ->
+            when findInDeps targetModuleStr project.dependencies is
+                Just { package, path, source } ->
+                    parseFile package path source
+
+                Nothing ->
+                    Task.fail (NotFound targetModule)
+
+
+parseFile : PackageName -> Path -> String -> Task Error String
+parseFile package path source =
+    when Parser.run (PM.parser package) Context.empty source is
+        Ok mod -> 
+            Task.succeed <|
+                Debug.toString mod
+
+        Err errs ->
+            Task.fail <|
+                ParseFailure
+                    { path = path
+                    , error = PM.errorsToString source errs
+                    }
+
+
+findInDeps : String -> Dict String { path : Path, outline : Outline.PkgOutline, sources : Dict String String } -> Maybe { package : PackageName, path : Path, source : String }
+findInDeps moduleName deps =
+    when Dict.first deps is
+        Just { key = depName, value = dep } ->
+            when Dict.get moduleName dep.sources is
+                Just source ->
+                    Just
+                        { package = dep.outline.name
+                        , path = dep.path
+                        , source = source
+                        }
+
+                Nothing ->
+                    findInDeps moduleName (Dict.remove depName deps)
+
+        Nothing ->
+            Nothing
+
+
+prettifyError : Error -> Report
+prettifyError error =
+    when error is
+        NotFound targetModule ->
+            Report.createForModule
+                "COULD NOT FIND MODULE"
+                targetModule
+                ( PP.words "I could not find the source for the module you named. Is there a typo?"
+                )
+
+        ParseFailure { path, error = message } ->
+            Report.createForPath
+                "FAILED TO PARSE"
+                path
+                ( PP.verticalBlock (Array.map PP.text (String.split "\n" message))
+                )
