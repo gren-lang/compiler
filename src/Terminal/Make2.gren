@@ -25,6 +25,7 @@ import Compiler.Ast.Source as ParsedAst
 import Compiler.ModuleName as ModuleName exposing (ModuleName)
 import Compiler.Parse.Context exposing (Context)
 import Compiler.Canonicalize.Module as Can
+import Array.Builder exposing (Builder)
 
 
 type alias Config =
@@ -66,7 +67,7 @@ run { stdout, fsPermission, pathToString, project } =
             |> Array.keepIf (\{ path } -> path.extension == "gren")
             |> Array.foldl
                 (parseApplicationSource stdout pathToString project.projectPath)
-                (Task.succeed [])
+                (Task.succeed (Array.Builder.empty 16))
             |> Task.andThen
                 (\parsedRoots ->
                     Dict.foldl
@@ -100,7 +101,7 @@ run { stdout, fsPermission, pathToString, project } =
                                 acc
                         )
                         Dict.empty
-                        sourceFiles
+                        (Array.Builder.toArray sourceFiles)
                 )
             |> Task.andThen
                 (\sourceFiles ->
@@ -126,8 +127,7 @@ parseApplicationSource stdout pathToString projectPath { path, data = source } p
                 reportProgress stdout (pathToString relPath) (parseFile PackageName.example source)
                     |> Task.map
                         (\mod ->
-                            -- TODO: use builder
-                            Array.pushLast
+                            Array.Builder.pushLast
                                 { package = PackageName.example
                                 , ast = mod
                                 }
@@ -177,8 +177,7 @@ parseDependencySource stdout packageName path source previous =
                 parseFile packageName source
                     |> Task.map
                         (\mod ->
-                            -- TODO: Use Builder
-                            Array.pushLast
+                            Array.Builder.pushLast
                                 { package = packageName
                                 , ast = mod
                                 }
