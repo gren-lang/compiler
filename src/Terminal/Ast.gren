@@ -65,8 +65,8 @@ parseFile : PackageName -> Path -> String -> Task Error String
 parseFile package path source =
     when Parser.run (PM.parser package) Context.empty source is
         Ok mod -> 
-            Task.succeed <|
-                Debug.toString mod
+            -- TODO: enable once we have a proper decoder
+            Task.succeed ""
 
         Err errs ->
             Task.fail <|
