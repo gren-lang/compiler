@@ -1,6 +1,7 @@
 module Command
   ( Command (..),
     commandDecoder,
+    reportCommandError,
     ReplFlags (..),
     MakeFlags (..),
     DocsFlags (..),
@@ -24,6 +25,9 @@ import Gren.Package qualified as Package
 import Gren.Version qualified as Version
 import Json.Decode qualified as Json
 import Make qualified
+import Reporting qualified
+import Reporting.Exit qualified as Exit
+import Reporting.Exit.Help qualified as Help
 
 data Command
   = Repl ReplFlags
@@ -101,7 +105,39 @@ data DiffFlags = DiffFlags
 data CommandDecoderError
   = UnknownCommand String
   | InvalidInput
+  | SummaryTooLong
   deriving (Show)
+
+outlineDecoder :: Json.Decoder CommandDecoderError Outline
+outlineDecoder =
+  Json.mapError toCommandError Outline.decoder
+  where
+    toCommandError problem =
+      case problem of
+        Exit.OP_BadSummaryTooLong -> SummaryTooLong
+        _ -> InvalidInput
+
+reportCommandError :: Json.Error CommandDecoderError -> IO ()
+reportCommandError err =
+  case err of
+    Json.DecodeProblem input (Json.Field projectField (Json.Field summaryField (Json.Failure _ SummaryTooLong)))
+      | projectField == BS.pack "project-outline" && summaryField == BS.pack "summary" ->
+          do
+            style <-
+              case Json.fromByteString (Json.field (BS.pack "report-json") Json.bool) input of
+                Right True -> return Reporting.json
+                _ -> Reporting.terminal
+
+            let report =
+                  Help.report
+                    "SUMMARY TOO LONG"
+                    (Just "gren.json")
+                    "The package summary must be under 80 bytes."
+                    []
+
+            Reporting.attemptWithStyle style id (return (Left report))
+    _ ->
+      error (show err)
 
 commandDecoder :: Json.Decoder CommandDecoderError Command
 commandDecoder =
@@ -139,7 +175,7 @@ makeDecoder =
     <*> Json.field (BS.pack "report-json") Json.bool
     <*> Json.field (BS.pack "entry-points") (Json.list (Json.mapError (const InvalidInput) ModuleName.decoder))
     <*> Json.field (BS.pack "project-path") (fmap Utf8.toChars Json.string)
-    <*> Json.field (BS.pack "project-outline") (Json.mapError (const InvalidInput) Outline.decoder)
+    <*> Json.field (BS.pack "project-outline") outlineDecoder
     <*> Json.field (BS.pack "sources") (Json.dict (ModuleName.keyDecoder (\_ _ -> InvalidInput)) sourceFileDecoder)
     <*> Json.field (BS.pack "dependencies") (Json.dict (Package.keyDecoder (\_ _ -> InvalidInput)) makeDependencyDecoder)
 
