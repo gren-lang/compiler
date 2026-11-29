@@ -27,7 +27,7 @@ main =
         json <- Data.ByteString.Char8.getLine
         case Json.fromByteString Command.commandDecoder json of
           Left err ->
-            error (show err)
+            Command.reportCommandError err
           Right (Command.Repl (Command.ReplFlags interpreter root outline rootSources deps)) ->
             Repl.run $ Repl.Flags interpreter root outline rootSources deps
           Right (Command.Make (Command.MakeFlags optimize sourcemaps output report paths projectPath outline rootSources deps)) ->
