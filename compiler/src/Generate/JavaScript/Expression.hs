@@ -433,7 +433,6 @@ generateBasicsCall mode argLookup parentModule pos home name args =
                 "sub" -> JS.Infix JS.OpSub left right
                 "mul" -> JS.Infix JS.OpMul left right
                 "fdiv" -> JS.Infix JS.OpDiv left right
-                "idiv" -> JS.Infix JS.OpBitwiseOr (JS.Infix JS.OpDiv left right) (JS.Int 0)
                 "eq" -> equal left right
                 "neq" -> notEqual left right
                 "lt" -> cmp JS.OpLt JS.OpLt 0 left right
