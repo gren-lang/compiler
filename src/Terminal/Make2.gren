@@ -112,7 +112,7 @@ run { stdout, fsPermission, pathToString, project } =
                         Err err ->
                             Task.fail (CanonicalError err)
                 )
-            |> Task.map (\_ -> "Success!")
+            |> Task.map (\_ -> "\nCanonicalization Success!")
 
 
 parseApplicationSource stdout pathToString projectPath { path, data = source } previous =
