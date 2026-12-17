@@ -25,6 +25,7 @@ import Compiler.Ast.Source as ParsedAst
 import Compiler.ModuleName as ModuleName exposing (ModuleName)
 import Compiler.Parse.Context exposing (Context)
 import Compiler.Canonicalize.Module as Can
+import Json.Encode as Json
 
 
 type alias Config =
@@ -65,8 +66,9 @@ parseFile : PackageName -> Path -> String -> Task Error String
 parseFile package path source =
     when Parser.run (PM.parser package) Context.empty source is
         Ok mod -> 
-            -- TODO: enable once we have a proper decoder
-            Task.succeed ""
+            ParsedAst.toJson mod
+                |> Json.encode 4
+                |> Task.succeed
 
         Err errs ->
             Task.fail <|
