@@ -67,7 +67,7 @@ parseFile package path source =
     when Parser.run (PM.parser package) Context.empty source is
         Ok mod -> 
             ParsedAst.toJson mod
-                |> Json.encode 4
+                |> Json.encode 2
                 |> Task.succeed
 
         Err errs ->
